@@ -185,99 +185,6 @@ outputs = (
 )
 ```
 
-Use `sef.orchestrator()` when execution needs lifecycle callbacks, background
-submission, active-id tracking, or event-driven branching. Branching and
-orchestration are intentionally Python-only for now; YAML config describes one
-pipeline graph.
-
-## Plugin Authoring
-
-Function decorators cover the simple authoring path and expose rich registry
-metadata:
-
-```python
-import sef
-from sef.core.interfaces import StageCapabilities
-
-
-@sef.analyzer(
-    "vertical_velocity",
-    description="Estimate vertical velocity from a tracked signal.",
-    version="1.0.0",
-    aliases=("velocity_y",),
-    metadata={
-        "domain": "motion",
-        "tags": ["tracking", "kinematics"],
-        "input": "Signal",
-        "output": "TwoDimGraphData",
-        "params": {"fps": {"type": "float", "default": 30.0}},
-    },
-    capabilities=StageCapabilities.streaming(stateful=False, realtime_safe=True),
-)
-def vertical_velocity(signal, fps: float = 30.0):
-    ...
-```
-
-Available public function decorators:
-
-- `@sef.frame_extractor`
-- `@sef.processor`
-- `@sef.frame_buffer_processor`
-- `@sef.signal_extractor`
-- `@sef.cleaner`
-- `@sef.analyzer`
-- `@sef.visualizer`
-
-Advanced components should implement contracts from `sef.core.interfaces` and
-register through `PluginRegistry` when they need explicit lifecycle, streaming,
-or integration behavior. Branching rules remain part of the advanced API.
-
-See [Plugin Authoring](docs/plugin-authoring.md) and
-[Plugin Metadata](docs/plugin-metadata.md).
-
-## Command Line
-
-The `sef` CLI scaffolds projects, validates configs, explains execution plans,
-runs pipelines, and inspects component catalogs:
-
-```bash
-sef init [tracking-demo|plugin] [--force]
-sef doctor [--config pipeline.yaml]
-sef validate <config> [--strict] [--debug]
-sef run <config> [--dry-run] [--explain] [--output outputs/run] [--debug]
-sef components list [--category analyzer] [--json]
-sef components inspect <name> [--category analyzer] [--json]
-sef config schema [--format json|yaml]
-sef version
-```
-
-Local modules under `plugins/*.py` are imported before `validate`, `run`, and
-`components` commands. CLI diagnostics use branded `SEF` status lines with
-severity-aware colors in interactive terminals; set `NO_COLOR=1` for plain
-logs.
-
-## Architecture
-
-SEF keeps the core independent from concrete OpenCV, YOLO, Matplotlib, and
-Streamlit adapters. The core owns contracts, planning, runtime execution,
-events, typed errors, buffers, artifacts, and plugin resolution.
-
-<div align="left">
-
-<img src="docs/assets/architecture-onion.png" width="210"/>
-
-</div>
-
-## Validated Architectural Properties
-
-| Property | Status |
-|----------|--------|
-| Hybrid runtime efficiency | ✓ |
-| Configurable latency management | ✓ |
-| Low architectural overhead | ✓ |
-| Memory-efficient streaming execution | ✓ |
-| Reproducible execution plans | ✓ |
-
 ## Comparisons
 
 | Tool type | SEF position |
@@ -293,10 +200,6 @@ events, typed errors, buffers, artifacts, and plugin resolution.
 |---|---|
 | ![SEF Studio Demo pre-processed](docs/assets/sef-studio-demo-pre-processed.gif) | ![SEF Studio Demo processed](docs/assets/sef-studio-demo-processed.gif) |
 
-| Original / Pre-processed | Noise / Motion Mask | Motion Mask | Final Output |
-|---|---|---|---|
-| ![Pre-processed frame](docs/assets/original.png) | ![Noise mask](docs/assets/noise.png) | ![Intermediate debug frame](docs/assets/intermediate.png) | ![Final output frame](docs/assets/final.png) |
-
 ## SEF Studio
 
 `SEF Studio` is the Streamlit application built on top of the same runtime. It
@@ -309,20 +212,6 @@ streamlit run ui/app.py
 ```
 
 ![SEF Studio Demo](docs/assets/cursorful-video.gif)
-
-## Repository Map
-
-```text
-sef/                 Pythonic public API
-sef/core/            Public contracts, runtime, registry, artifacts, events
-sef/builtin/         Optional concrete computer-vision components
-sef/cli/             Command-line parser, handlers, diagnostics, scaffolds
-ui/                  Streamlit application built on the core framework
-docs/                MkDocs documentation
-benchmarks/          Architecture validation benchmarks
-examples/            Minimal runnable examples
-tests/               Core, API, CLI, registry, streaming, and UI service tests
-```
 
 ## Project Status
 
